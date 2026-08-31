@@ -1,0 +1,39 @@
+{
+  "name": "node-cpu-watchdog",
+  "version": "1.0.0",
+  "description": "A TypeScript-compliant CPU usage watchdog for Node.js applications.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup && tsc --emitDeclarationOnly",
+    "dev": "tsup --watch",
+    "type-check": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "cpu",
+    "watchdog",
+    "monitoring",
+    "typescript",
+    "nodejs"
+  ],
+  "author": "Sunil Kumar Mishra",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.4.0",
+    "tsup": "^8.5.1",
+    "typescript": "^7.0.2"
+  }
+}
