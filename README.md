@@ -2,6 +2,7 @@
 
 > A production-ready, type-safe CPU watchdog for Node.js applications. Supports both **Monitor-Only Mode** and **Automatic Graceful Server Restart Mode**. Works with Express, Fastify, NestJS, HTTP/HTTPS, custom servers, PM2, Docker, and Kubernetes.
 
+[![GitHub Repository](https://img.shields.io/badge/GitHub-sunil380875%2Fnode--cpu--watchdog-181717?logo=github)](https://github.com/sunil380875/node-cpu-watchdog)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -207,6 +208,11 @@ npm run build
 # Watch mode for active development
 npm run dev
 ```
+
+## Repository
+
+- **GitHub**: [https://github.com/sunil380875/node-cpu-watchdog](https://github.com/sunil380875/node-cpu-watchdog)
+- **Issues**: [https://github.com/sunil380875/node-cpu-watchdog/issues](https://github.com/sunil380875/node-cpu-watchdog/issues)
 
 ---
 
