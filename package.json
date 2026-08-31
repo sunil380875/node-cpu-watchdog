@@ -1,6 +1,6 @@
 {
   "name": "node-cpu-watchdog",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A TypeScript-compliant CPU usage watchdog for Node.js applications.",
   "type": "module",
   "main": "./dist/index.cjs",
