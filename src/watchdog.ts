@@ -30,6 +30,13 @@ export interface CpuMonitorOptions {
   maxSustainedBreaches?: number;
 
   /**
+   * Enable or disable automatic server/process restart on sustained CPU breach.
+   * Set to `false` for monitor-only mode (monitoring without closing server or exiting process).
+   * @default true
+   */
+  autoRestart?: boolean;
+
+  /**
    * Optional server instance (Express, Fastify, NestJS, HTTP/HTTPS, Net, or Custom Server) to close gracefully upon breach.
    */
   server?: ClosableServer;
@@ -42,6 +49,7 @@ export interface CpuMonitorOptions {
 
   /**
    * File path to touch (`fs.utimesSync`) to trigger dev orchestrator (e.g. nodemon) restart.
+   * Defaults to entry file `process.argv[1]`.
    */
   touchFilePath?: string;
 
@@ -58,6 +66,7 @@ export class CpuMonitor {
   public threshold: number;
   public intervalMs: number;
   public maxSustainedBreaches: number;
+  public autoRestart: boolean;
   public server: ClosableServer | null = null;
   public shutdownTimeoutMs: number;
   public touchFilePath: string | null = null;
@@ -72,6 +81,7 @@ export class CpuMonitor {
     this.threshold = options.threshold ?? 70;
     this.intervalMs = options.intervalMs ?? 3000;
     this.maxSustainedBreaches = options.maxSustainedBreaches ?? 3;
+    this.autoRestart = options.autoRestart ?? true;
     this.server = options.server ?? null;
     this.shutdownTimeoutMs = options.shutdownTimeoutMs ?? 5000;
     this.touchFilePath = options.touchFilePath ?? null;
@@ -132,12 +142,15 @@ export class CpuMonitor {
       if (cpuUsage >= this.threshold) {
         this.consecutiveBreaches++;
         if (this.consecutiveBreaches >= this.maxSustainedBreaches) {
-          this.stop();
-
           if (callback) {
             callback(cpuUsage);
-          } else if (serverToClose) {
+          } else if (this.autoRestart && serverToClose) {
+            this.stop();
             void this.handleServerRestart(serverToClose, cpuUsage);
+          } else if (!this.autoRestart) {
+            console.warn(
+              `[CPU Monitor] Sustained CPU breach detected (${cpuUsage}%). Monitor-only mode active (autoRestart: false).`
+            );
           } else {
             console.warn(
               `[CPU Monitor] Sustained CPU breach (${cpuUsage}%) detected. No server or callback provided.`
@@ -209,14 +222,22 @@ export class CpuMonitor {
     );
 
     const touchFile = () => {
-      if (this.touchFilePath) {
+      const fileToTouch = this.touchFilePath || (process.argv && process.argv[1]);
+      if (fileToTouch) {
         try {
           const now = new Date();
-          fs.utimesSync(this.touchFilePath, now, now);
+          fs.utimesSync(fileToTouch, now, now);
         } catch (err) {
-          console.error("[CPU Monitor] Error updating touch file timestamp:", err);
+          // Silently ignore if file touch fails
         }
       }
+    };
+
+    const exitProcess = () => {
+      touchFile();
+      setTimeout(() => {
+        process.exit(this.exitCode);
+      }, 100);
     };
 
     // Force exit timer in case server connections do not close within timeout
@@ -224,21 +245,18 @@ export class CpuMonitor {
       console.error(
         `[Server] Forced exit triggered due to shutdown timeout (${this.shutdownTimeoutMs}ms).`
       );
-      touchFile();
-      process.exit(this.exitCode);
+      exitProcess();
     }, this.shutdownTimeoutMs);
 
     try {
       await this.closeServerInstance(server);
       clearTimeout(forceExitTimer);
       console.log("[Server] Server closed gracefully. Triggering process restart...");
-      touchFile();
-      process.exit(this.exitCode);
+      exitProcess();
     } catch (err) {
       clearTimeout(forceExitTimer);
       console.error("[Server] Error closing server instance:", err);
-      touchFile();
-      process.exit(this.exitCode);
+      exitProcess();
     }
   }
 
